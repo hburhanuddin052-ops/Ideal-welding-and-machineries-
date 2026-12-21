@@ -101,10 +101,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <ResilientImage
           src={SITE_CONFIG.images.heroWorkshop}
           alt="Industrial workshop with Ideal Power Tools welding machines and power tools"
-          className="absolute inset-0 w-full h-full object-cover opacity-40"
+          className="absolute inset-0 w-full h-full object-cover opacity-55"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#081425]/85 via-[#081425]/60 to-[#081425]/35"
+          className="absolute inset-0 bg-gradient-to-r from-[#081425]/85 via-[#081425]/55 to-[#081425]/25"
           aria-hidden="true"
         />
         <div className="relative z-10 max-w-7xl mx-auto px-4 lg:px-6 py-20 lg:py-28">

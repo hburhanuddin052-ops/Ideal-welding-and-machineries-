@@ -20,25 +20,33 @@ function setMeta(attr: 'name' | 'property', key: string, content: string) {
   el.setAttribute('content', content);
 }
 
-function setCanonical(url: string) {
-  let el = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+function setLink(rel: string, href: string, extraAttrs?: Record<string, string>) {
+  const selector = extraAttrs?.hreflang
+    ? `link[rel="${rel}"][hreflang="${extraAttrs.hreflang}"]`
+    : `link[rel="${rel}"]`;
+  let el = document.querySelector(selector) as HTMLLinkElement | null;
   if (!el) {
     el = document.createElement('link');
-    el.setAttribute('rel', 'canonical');
+    el.setAttribute('rel', rel);
+    if (extraAttrs) {
+      Object.entries(extraAttrs).forEach(([k, v]) => el!.setAttribute(k, v));
+    }
     document.head.appendChild(el);
   }
-  el.setAttribute('href', url);
+  el.setAttribute('href', href);
 }
 
 function getBaseOrigin(): string {
-  if (typeof window !== 'undefined' && window.location.hostname.includes('vercel.app')) {
-    return window.location.origin;
-  }
+  // Always canonicalize to the primary production origin so deployment preview URLs
+  // never compete with or duplicate the main domain in search engines.
   return SITE_CONFIG.siteOrigin;
 }
 
 function buildSeoPayload(route: RouteState) {
   const origin = getBaseOrigin();
+  const categoryCount = CATEGORIES.length;
+  const productCount = PRODUCTS.length;
+
   const orgSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -46,8 +54,13 @@ function buildSeoPayload(route: RouteState) {
     url: origin,
     logo: `${origin}${SITE_CONFIG.images.logoOg}`,
     email: SITE_CONFIG.emailDisplay,
-    description:
-      'Ideal Welding and Machineries offers welding machines, industrial machinery, air compressors, and power tools in Mumbai, India.',
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: SITE_CONFIG.city,
+      addressRegion: 'Maharashtra',
+      addressCountry: 'IN',
+    },
+    description: `Ideal Welding and Machineries offers ${productCount} welding machines, industrial machinery, air compressors, and power tools across ${categoryCount} categories in Mumbai, India.`,
   };
 
   const localBusinessSchema = {
@@ -65,20 +78,21 @@ function buildSeoPayload(route: RouteState) {
     address: {
       '@type': 'PostalAddress',
       addressLocality: SITE_CONFIG.city,
+      addressRegion: 'Maharashtra',
       addressCountry: 'IN',
     },
     openingHours: 'Mo-Sa 09:30-19:00',
-    description:
-      'Welding machines, power tools, air compressors, and industrial machinery in Mumbai, India.',
+    description: `Welding machines, power tools, air compressors, and industrial machinery across ${categoryCount} categories in Mumbai, India.`,
   };
 
   let title = 'Ideal Welding and Machineries | Welding & Power Tools';
-  let description =
-    'Explore welding machines, industrial machinery, and power tools in Mumbai at Ideal Welding and Machineries. Browse 30 categories and request a quote today.';
+  let description = `Explore ${productCount} welding machines, industrial machinery, and power tools across ${categoryCount} categories in Mumbai at Ideal Welding and Machineries. Request a quote today.`;
   let path = '/';
   let ogType = 'website';
   let ogImage = `${origin}${SITE_CONFIG.images.ogCover}`;
-  let robots = 'index, follow';
+  let ogImageAlt =
+    'Ideal Welding and Machineries welding equipment and industrial power tools in Mumbai';
+  let robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
   let schemas: Record<string, unknown>[] = [];
 
   if (route.page === 'home') {
@@ -112,8 +126,7 @@ function buildSeoPayload(route: RouteState) {
     ];
   } else if (route.page === 'about') {
     title = 'About Us | Ideal Welding and Machineries';
-    description =
-      'Learn about Ideal Welding and Machineries in Mumbai — our 30 categories of welding machines, power tools, air compressors, and workshop equipment.';
+    description = `Learn about Ideal Welding and Machineries in Mumbai — our ${categoryCount} categories and ${productCount} models of welding machines, power tools, air compressors, and workshop equipment.`;
     path = '/about';
     schemas = [
       orgSchema,
@@ -129,8 +142,7 @@ function buildSeoPayload(route: RouteState) {
     ];
   } else if (route.page === 'catalogue') {
     title = 'PDF Catalogues | Ideal Welding and Machineries';
-    description =
-      'View or download both official power tools and welding machinery PDF catalogues covering drills, grinders, hammers, compressors, and welders.';
+    description = `View or download both official PDF catalogues covering all ${categoryCount} categories and ${productCount} power tools, drills, grinders, hammers, compressors, and welding machines.`;
     path = '/catalogue';
     schemas = [
       {
@@ -162,11 +174,16 @@ function buildSeoPayload(route: RouteState) {
     if (route.category) {
       const cat = CATEGORIES.find((c) => c.name === route.category);
       const slug = getCategorySlug(route.category);
+      const catProducts = PRODUCTS.filter((p) => p.category === route.category);
       title = `${route.category} | Ideal Welding and Machineries`;
       description = cat
-        ? `Browse ${cat.name.toLowerCase()} at Ideal Welding and Machineries. ${cat.desc} Compare specifications, model numbers, and enquire on WhatsApp.`
+        ? `Browse ${catProducts.length} ${cat.name.toLowerCase()} models at Ideal Welding and Machineries. ${cat.desc} Compare specs, part numbers, and enquire today.`
         : `Browse ${route.category} models and technical specifications at Ideal Welding and Machineries.`;
       path = `/products/${slug}`;
+      if (cat) {
+        ogImage = `${origin}${cat.img}`;
+        ogImageAlt = `${cat.name} models at Ideal Welding and Machineries`;
+      }
       schemas = [
         {
           '@context': 'https://schema.org',
@@ -177,15 +194,23 @@ function buildSeoPayload(route: RouteState) {
             { '@type': 'ListItem', position: 3, name: route.category, item: `${origin}${path}` },
           ],
         },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: `${route.category} — Ideal Welding and Machineries`,
+          numberOfItems: catProducts.length,
+          itemListElement: catProducts.map((p, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: `${p.name} ${p.model}`,
+            url: `${origin}/product/${getProductSlug(p.model)}`,
+          })),
+        },
       ];
     } else if (route.productType) {
+      const typeProducts = PRODUCTS.filter((p) => p.type === route.productType);
       title = `${route.productType} | Ideal Welding and Machineries`;
-      description = `Explore industrial ${route.productType.toLowerCase()} including specifications, part numbers, and quick quote enquiries at Ideal Welding and Machineries.`;
-      path = '/products';
-    } else {
-      title = 'Products Catalogue | Ideal Welding and Machineries';
-      description =
-        'Search 30 categories of welding machines, angle grinders, electric drills, hammers, air compressors, and workshop equipment with exact model numbers.';
+      description = `Explore ${typeProducts.length} industrial ${route.productType.toLowerCase()} models including specifications, part numbers, and quick quote enquiries at Ideal Welding and Machineries.`;
       path = '/products';
       schemas = [
         {
@@ -195,6 +220,27 @@ function buildSeoPayload(route: RouteState) {
             { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
             { '@type': 'ListItem', position: 2, name: 'Products', item: `${origin}/products` },
           ],
+        },
+      ];
+    } else {
+      title = 'Products Catalogue | Ideal Welding and Machineries';
+      description = `Search ${productCount} models across ${categoryCount} categories of welding machines, angle grinders, die grinders, drills, hammers, compressors, and saws.`;
+      path = '/products';
+      schemas = [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: 'Products', item: `${origin}/products` },
+          ],
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'All Machinery & Power Tools — Ideal Welding and Machineries',
+          url: `${origin}/products`,
+          description: `Complete catalogue of ${productCount} industrial models across ${categoryCount} separated categories.`,
         },
       ];
     }
@@ -209,6 +255,7 @@ function buildSeoPayload(route: RouteState) {
     path = `/product/${slug}`;
     ogType = 'product';
     ogImage = `${origin}${product.img}`;
+    ogImageAlt = `${product.name} ${product.model} (Part No. ${product.part})`;
     schemas = [
       {
         '@context': 'https://schema.org',
@@ -251,6 +298,7 @@ function buildSeoPayload(route: RouteState) {
         path = `/blog/${article.slug}`;
         ogType = 'article';
         ogImage = `${origin}${article.img}`;
+        ogImageAlt = article.imgAlt;
         schemas = [
           {
             '@context': 'https://schema.org',
@@ -288,8 +336,7 @@ function buildSeoPayload(route: RouteState) {
       }
     } else {
       title = 'Equipment Guides & Blog | Ideal Welding and Machineries';
-      description =
-        'Read 10 practical guides covering welding machines, angle grinders, electric vs impact drills, IGBT welders, air compressors, safety, and tool care.';
+      description = `Read ${BLOG_ARTICLES.length} practical guides covering welding machines, angle grinders, electric vs impact drills, IGBT welders, air compressors, safety, and tool care.`;
       path = '/blog';
       schemas = [
         {
@@ -316,6 +363,7 @@ function buildSeoPayload(route: RouteState) {
     canonical: `${origin}${path}`,
     ogType,
     ogImage,
+    ogImageAlt,
     robots,
     schemas,
   };
@@ -327,19 +375,25 @@ export function SeoHead({ route }: SeoHeadProps) {
     document.title = seo.title;
     setMeta('name', 'description', seo.description);
     setMeta('name', 'robots', seo.robots);
-    setCanonical(seo.canonical);
+    setMeta('name', 'googlebot', seo.robots);
+    setLink('canonical', seo.canonical);
+    setLink('alternate', seo.canonical, { hreflang: 'en-IN' });
+    setLink('alternate', seo.canonical, { hreflang: 'x-default' });
 
+    setMeta('property', 'og:locale', 'en_IN');
     setMeta('property', 'og:type', seo.ogType);
     setMeta('property', 'og:title', seo.title);
     setMeta('property', 'og:description', seo.description);
     setMeta('property', 'og:url', seo.canonical);
     setMeta('property', 'og:image', seo.ogImage);
+    setMeta('property', 'og:image:alt', seo.ogImageAlt);
     setMeta('property', 'og:site_name', SITE_CONFIG.companyName);
 
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', seo.title);
     setMeta('name', 'twitter:description', seo.description);
     setMeta('name', 'twitter:image', seo.ogImage);
+    setMeta('name', 'twitter:image:alt', seo.ogImageAlt);
 
     // Replace dynamic JSON-LD schemas cleanly
     document

@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /products?q=
 
 Sitemap: https://ideal-welding-and-machineries-drab.vercel.app/sitemap.xml

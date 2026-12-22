@@ -1,0 +1,22 @@
+{
+  "name": "Ideal Welding and Machineries",
+  "short_name": "Ideal Welding",
+  "description": "Welding machines, industrial machinery, air compressors, and power tools across 74 categories in Mumbai, India.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f9f9fb",
+  "theme_color": "#003d9b",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/assets/ideal_logo.webp",
+      "type": "image/webp",
+      "sizes": "any"
+    },
+    {
+      "src": "/assets/ideal_logo.jpg",
+      "type": "image/jpeg",
+      "sizes": "any"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
+import type { MouseEvent } from 'react';
 import type { Product } from '../data/catalogue';
 import { buildWhatsAppUrl } from '../data/siteConfig';
 import type { NavigateFn } from '../types';
+import { getProductSlug } from '../utils/routes';
 import { ResilientImage } from './ResilientImage';
 
 interface ProductCardProps {
@@ -9,7 +11,17 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onNavigate }: ProductCardProps) {
+  const slug = getProductSlug(product.model);
+  const href = `/product/${slug}`;
   const waMsg = `Hello Ideal Welding and Machineries, I would like to enquire about ${product.name} Model ${product.model} (Part No: ${product.part}).`;
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate({ page: 'product-detail', model: product.model, modelSlug: slug });
+  };
 
   return (
     <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4">
@@ -28,19 +40,22 @@ export function ProductCard({ product, onNavigate }: ProductCardProps) {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'product-detail', model: product.model })}
-          className="h-40 w-full bg-light-surface-container-low rounded flex items-center justify-center p-3 overflow-hidden cursor-pointer group"
-          aria-label={`View details for ${product.name} ${product.model}`}
+        <a
+          href={href}
+          onClick={handleClick}
+          className="h-40 w-full bg-light-surface-container-low rounded flex items-center justify-center p-3 overflow-hidden group"
+          aria-label={`View specifications for ${product.name} ${product.model}`}
         >
           <ResilientImage
             src={product.img}
-            alt={`${product.name} ${product.model}`}
+            alt={`${product.name} model ${product.model} for workshop and industrial use`}
+            width={240}
+            height={160}
+            loading="lazy"
             className="max-h-full w-auto object-contain mix-blend-multiply transition-transform duration-200 group-hover:scale-105"
             fallbackLabel={product.model}
           />
-        </button>
+        </a>
 
         <div className="flex flex-col gap-1.5 border-t border-light-outline-variant pt-3">
           {product.specs.slice(0, 3).map((spec) => (
@@ -55,13 +70,13 @@ export function ProductCard({ product, onNavigate }: ProductCardProps) {
       </div>
 
       <footer className="flex items-center gap-2 pt-1">
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'product-detail', model: product.model })}
-          className="flex-1 text-center px-3 py-2 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap cursor-pointer"
+        <a
+          href={href}
+          onClick={handleClick}
+          className="flex-1 text-center px-3 py-2 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
         >
           View Details
-        </button>
+        </a>
         <a
           href={buildWhatsAppUrl(waMsg)}
           target="_blank"

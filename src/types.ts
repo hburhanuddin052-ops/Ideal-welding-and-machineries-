@@ -5,14 +5,17 @@ export type AppPage =
   | 'product-detail'
   | 'catalogue'
   | 'blogs'
-  | 'contact';
+  | 'contact'
+  | 'not-found';
 
 export interface RouteState {
   page: AppPage;
   category?: string;
+  categorySlug?: string;
   productType?: string;
   query?: string;
   model?: string;
+  modelSlug?: string;
   article?: string;
   quoteSubject?: string;
 }

@@ -1,7 +1,9 @@
+import type { MouseEvent } from 'react';
 import { ArrowLeft, CheckCircle2, FileText, MessageCircle } from 'lucide-react';
 import { PRODUCTS } from '../data/catalogue';
 import { buildWhatsAppUrl } from '../data/siteConfig';
-import type { NavigateFn } from '../types';
+import type { NavigateFn, RouteState } from '../types';
+import { getCategorySlug } from '../utils/routes';
 import { ProductCard } from '../components/ProductCard';
 import { ResilientImage } from '../components/ResilientImage';
 
@@ -16,32 +18,66 @@ export function ProductDetailPage({ model, onNavigate }: ProductDetailPageProps)
     (p) => p.model !== product.model && (p.type === product.type || p.featured)
   ).slice(0, 4);
 
+  const categorySlug = getCategorySlug(product.category);
   const waMsg = `Hello Ideal Welding and Machineries, I would like pricing and availability for ${product.name} Model ${product.model} (Part No: ${product.part}).`;
+
+  const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, next: RouteState) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(next);
+  };
 
   return (
     <main className="flex-1 bg-light-surface">
-      <div className="bg-light-surface-container-low border-b border-light-outline-variant py-4">
-        <div className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-wrap items-center gap-2 text-body-md text-light-on-surface-variant">
-          <button
-            type="button"
-            onClick={() => onNavigate({ page: 'products' })}
-            className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-primary hover:underline cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back to Products</span>
-          </button>
-          <span aria-hidden="true">/</span>
-          <button
-            type="button"
-            onClick={() => onNavigate({ page: 'products', category: product.category })}
-            className="hover:text-light-primary transition-colors cursor-pointer"
-          >
-            {product.category}
-          </button>
-          <span aria-hidden="true">/</span>
-          <span className="font-mono text-mono-sm text-light-on-surface">{product.model}</span>
-        </div>
-      </div>
+      <nav
+        aria-label="Breadcrumb"
+        className="bg-light-surface-container-low border-b border-light-outline-variant py-4"
+      >
+        <ol className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-wrap items-center gap-2 text-body-md text-light-on-surface-variant">
+          <li>
+            <a
+              href="/"
+              onClick={(e) => handleNavClick(e, { page: 'home' })}
+              className="hover:text-light-primary transition-colors"
+            >
+              Home
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <a
+              href="/products"
+              onClick={(e) => handleNavClick(e, { page: 'products' })}
+              className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary hover:underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Products</span>
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <a
+              href={`/products/${categorySlug}`}
+              onClick={(e) =>
+                handleNavClick(e, {
+                  page: 'products',
+                  category: product.category,
+                  categorySlug,
+                })
+              }
+              className="hover:text-light-primary transition-colors"
+            >
+              {product.category}
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="font-mono text-mono-sm text-light-on-surface">
+            {product.model}
+          </li>
+        </ol>
+      </nav>
 
       <section className="py-12">
         <div className="max-w-7xl mx-auto px-4 lg:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -49,7 +85,12 @@ export function ProductDetailPage({ model, onNavigate }: ProductDetailPageProps)
           <div className="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-8 flex items-center justify-center min-h-[340px]">
             <ResilientImage
               src={product.img}
-              alt={`${product.name} ${product.model}`}
+              alt={`${product.name} model ${product.model} (Part No. ${product.part})`}
+              width={420}
+              height={320}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
               className="max-h-80 w-auto object-contain mix-blend-multiply"
               fallbackLabel={product.model}
             />
@@ -139,14 +180,14 @@ export function ProductDetailPage({ model, onNavigate }: ProductDetailPageProps)
               >
                 <span>Request Quote</span>
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: 'catalogue' })}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap cursor-pointer"
+              <a
+                href="/catalogue"
+                onClick={(e) => handleNavClick(e, { page: 'catalogue' })}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
               >
                 <FileText className="w-4 h-4" aria-hidden="true" />
                 <span>Catalogue</span>
-              </button>
+              </a>
             </div>
           </div>
         </div>
@@ -155,9 +196,24 @@ export function ProductDetailPage({ model, onNavigate }: ProductDetailPageProps)
       {/* Related Models */}
       <section className="py-12 bg-light-surface-container-low border-t border-light-outline-variant">
         <div className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-col gap-6">
-          <h2 className="font-headline text-headline-md text-light-on-surface">
-            Related Ideal Models
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-headline text-headline-md text-light-on-surface">
+              Related Industrial Models
+            </h2>
+            <a
+              href={`/products/${categorySlug}`}
+              onClick={(e) =>
+                handleNavClick(e, {
+                  page: 'products',
+                  category: product.category,
+                  categorySlug,
+                })
+              }
+              className="font-label text-label-lg text-light-primary hover:underline"
+            >
+              View all {product.category} →
+            </a>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
             {related.map((item) => (
               <ProductCard key={item.model} product={item} onNavigate={onNavigate} />

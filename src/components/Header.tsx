@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { Mail, Menu, MessageCircle, Phone, Search, X } from 'lucide-react';
 import { SITE_CONFIG, buildWhatsAppUrl } from '../data/siteConfig';
 import type { NavigateFn, RouteState } from '../types';
+import { routeToPath } from '../utils/routes';
 import { ResilientImage } from './ResilientImage';
 
 interface HeaderProps {
@@ -19,8 +20,8 @@ const NAV_ITEMS: { label: string; route: RouteState; match: (r: RouteState) => b
   },
   {
     label: 'Welding Machines',
-    route: { page: 'products', category: 'Welding Machines' },
-    match: (r) => r.page === 'products' && r.category === 'Welding Machines',
+    route: { page: 'products', productType: 'Welding Equipment' },
+    match: (r) => r.page === 'products' && r.productType === 'Welding Equipment',
   },
   {
     label: 'Power Tools',
@@ -28,14 +29,18 @@ const NAV_ITEMS: { label: string; route: RouteState; match: (r: RouteState) => b
     match: (r) => r.page === 'products' && r.productType === 'Power Tools',
   },
   { label: 'Catalogue', route: { page: 'catalogue' }, match: (r) => r.page === 'catalogue' },
-  { label: 'Blogs', route: { page: 'blogs' }, match: (r) => r.page === 'blogs' },
+  { label: 'Blog', route: { page: 'blogs' }, match: (r) => r.page === 'blogs' },
   { label: 'Contact Us', route: { page: 'contact' }, match: (r) => r.page === 'contact' },
 ];
 
 export function Header({ route, onNavigate }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleNav = (next: RouteState) => {
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>, next: RouteState) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
     setMobileMenuOpen(false);
     onNavigate(next);
   };
@@ -49,14 +54,14 @@ export function Header({ route, onNavigate }: HeaderProps) {
             {SITE_CONFIG.companyName} — {SITE_CONFIG.tagline}
           </span>
           <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => handleNav({ page: 'contact' })}
-              className="inline-flex items-center gap-1.5 hover:text-light-inverse-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            <a
+              href="/contact"
+              onClick={(e) => handleLinkClick(e, { page: 'contact' })}
+              className="inline-flex items-center gap-1.5 hover:text-light-inverse-primary transition-colors whitespace-nowrap shrink-0"
             >
               <Phone className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{SITE_CONFIG.phoneDisplay}</span>
-            </button>
+            </a>
             <a
               href={SITE_CONFIG.emailHref}
               className="hidden sm:inline-flex items-center gap-1.5 hover:text-light-inverse-primary transition-colors whitespace-nowrap shrink-0"
@@ -71,14 +76,17 @@ export function Header({ route, onNavigate }: HeaderProps) {
       {/* Sticky Navigation Bar */}
       <header className="sticky top-0 z-40 bg-light-surface-container-lowest border-b border-light-outline-variant shadow-sm">
         <div className="max-w-7xl mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => handleNav({ page: 'home' })}
-            className="flex items-center gap-3 shrink-0 text-left cursor-pointer"
+          <a
+            href="/"
+            onClick={(e) => handleLinkClick(e, { page: 'home' })}
+            className="flex items-center gap-3 shrink-0 text-left"
           >
             <ResilientImage
               src={SITE_CONFIG.images.logo}
-              alt="Ideal Power Tools Official Logo"
+              alt="Ideal Welding and Machineries logo"
+              loading="eager"
+              width={72}
+              height={40}
               className="h-10 w-auto object-contain rounded-sm border border-light-outline-variant bg-white"
               fallbackLabel="IDEAL"
             />
@@ -90,40 +98,40 @@ export function Header({ route, onNavigate }: HeaderProps) {
                 {SITE_CONFIG.shortNameBottom}
               </span>
             </div>
-          </button>
+          </a>
 
           <nav className="hidden xl:flex items-center gap-5" aria-label="Primary Navigation">
             {NAV_ITEMS.map((item) => {
               const active = item.match(route);
               return (
-                <button
+                <a
                   key={item.label}
-                  type="button"
-                  onClick={() => handleNav(item.route)}
-                  className={`font-label text-label-lg whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer ${
+                  href={routeToPath(item.route)}
+                  onClick={(e) => handleLinkClick(e, item.route)}
+                  className={`font-label text-label-lg whitespace-nowrap shrink-0 py-1 transition-colors ${
                     active
                       ? 'text-light-primary border-b-2 border-light-secondary'
                       : 'text-light-on-surface hover:text-light-primary'
                   }`}
                 >
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleNav({ page: 'products' })}
+            <a
+              href="/products"
+              onClick={(e) => handleLinkClick(e, { page: 'products' })}
               aria-label="Search Products"
-              className="inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low transition-colors"
             >
               <Search className="w-5 h-5" aria-hidden="true" />
-            </button>
+            </a>
             <a
               href={buildWhatsAppUrl(
-                'Hello Ideal Welding and Machineries, I would like to enquire about Ideal Power Tools.'
+                'Hello Ideal Welding and Machineries, I would like to enquire about welding machines and power tools.'
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -155,27 +163,27 @@ export function Header({ route, onNavigate }: HeaderProps) {
               {NAV_ITEMS.filter((item) => item.label !== 'Contact Us').map((item) => {
                 const active = item.match(route);
                 return (
-                  <button
+                  <a
                     key={item.label}
-                    type="button"
-                    onClick={() => handleNav(item.route)}
-                    className={`px-3 py-2.5 rounded text-left font-label text-label-lg cursor-pointer transition-colors ${
+                    href={routeToPath(item.route)}
+                    onClick={(e) => handleLinkClick(e, item.route)}
+                    className={`px-3 py-2.5 rounded text-left font-label text-label-lg transition-colors ${
                       active
                         ? 'bg-light-surface-container-low text-light-primary'
                         : 'text-light-on-surface hover:bg-light-surface-container-low'
                     }`}
                   >
                     {item.label}
-                  </button>
+                  </a>
                 );
               })}
-              <button
-                type="button"
-                onClick={() => handleNav({ page: 'contact' })}
-                className="col-span-2 px-3 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg text-center cursor-pointer"
+              <a
+                href="/contact"
+                onClick={(e) => handleLinkClick(e, { page: 'contact' })}
+                className="col-span-2 px-3 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg text-center"
               >
                 Contact Us
-              </button>
+              </a>
             </nav>
           </div>
         )}

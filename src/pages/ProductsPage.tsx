@@ -1,7 +1,8 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, type MouseEvent } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
-import { CATEGORIES, PRODUCTS, type ProductType } from '../data/catalogue';
+import { CATEGORIES, CATEGORY_COUNTS, PRODUCTS, type ProductType } from '../data/catalogue';
 import type { NavigateFn, RouteState } from '../types';
+import { getCategorySlug } from '../utils/routes';
 import { ProductCard } from '../components/ProductCard';
 
 interface ProductsPageProps {
@@ -59,13 +60,69 @@ export function ProductsPage({ route, onNavigate }: ProductsPageProps) {
     onNavigate({ page: 'products' });
   };
 
+  const activeCategoryObj = useMemo(
+    () =>
+      selectedCategory !== 'All'
+        ? CATEGORIES.find((c) => c.name === selectedCategory)
+        : undefined,
+    [selectedCategory]
+  );
+
+  const handleBreadcrumbClick = (event: MouseEvent<HTMLAnchorElement>, next: RouteState) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(next);
+  };
+
   return (
     <main className="flex-1 bg-light-surface">
+      {/* Breadcrumbs */}
+      <nav
+        aria-label="Breadcrumb"
+        className="bg-light-surface-container-low border-b border-light-outline-variant py-3"
+      >
+        <ol className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-wrap items-center gap-2 text-body-md text-light-on-surface-variant">
+          <li>
+            <a
+              href="/"
+              onClick={(e) => handleBreadcrumbClick(e, { page: 'home' })}
+              className="hover:text-light-primary transition-colors"
+            >
+              Home
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          {selectedCategory !== 'All' ? (
+            <>
+              <li>
+                <a
+                  href="/products"
+                  onClick={(e) => handleBreadcrumbClick(e, { page: 'products' })}
+                  className="hover:text-light-primary transition-colors"
+                >
+                  Products
+                </a>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page" className="text-light-on-surface font-medium">
+                {selectedCategory}
+              </li>
+            </>
+          ) : (
+            <li aria-current="page" className="text-light-on-surface font-medium">
+              Products
+            </li>
+          )}
+        </ol>
+      </nav>
+
       {/* Page Banner */}
       <section className="bg-light-inverse-surface text-light-inverse-on-surface border-b border-dark-outline-variant py-12">
         <div className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-col gap-3">
           <span className="font-label text-label-sm text-light-inverse-primary tracking-wider">
-            Ideal Power Tools Catalogue
+            Ideal Welding and Machineries Catalogue
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-display-lg-mobile text-light-inverse-on-surface">
             {selectedCategory !== 'All'
@@ -75,7 +132,9 @@ export function ProductsPage({ route, onNavigate }: ProductsPageProps) {
                 : 'All Machinery & Power Tools'}
           </h1>
           <p className="font-body text-body-lg text-light-inverse-on-surface/80 max-w-2xl">
-            Browse verified Ideal Power Tools models by category, tool line, model code, or part number.
+            {activeCategoryObj
+              ? `${activeCategoryObj.desc} Compare technical specifications, model numbers, and part references available in Mumbai.`
+              : 'Browse welding machines, industrial machinery, and power tools by category, tool line, model code, or part number.'}
           </p>
         </div>
       </section>
@@ -102,14 +161,31 @@ export function ProductsPage({ route, onNavigate }: ProductsPageProps) {
             <div className="flex items-center gap-2 flex-wrap">
               <select
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                onChange={(e) => {
+                  const nextCat = e.target.value;
+                  setSelectedCategory(nextCat);
+                  if (nextCat === 'All') {
+                    onNavigate({
+                      page: 'products',
+                      productType: selectedType === 'All' ? undefined : selectedType,
+                      query: searchTerm.trim() || undefined,
+                    });
+                  } else {
+                    onNavigate({
+                      page: 'products',
+                      category: nextCat,
+                      categorySlug: getCategorySlug(nextCat),
+                      query: searchTerm.trim() || undefined,
+                    });
+                  }
+                }}
                 aria-label="Select product category"
                 className="px-3.5 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm focus:border-light-primary focus:outline-none"
               >
-                <option value="All">All 30 Categories</option>
+                <option value="All">All {availableCategories.length} Categories</option>
                 {availableCategories.map((cat) => (
                   <option key={cat.name} value={cat.name}>
-                    {cat.name}
+                    {cat.name} ({CATEGORY_COUNTS[cat.name] ?? 0})
                   </option>
                 ))}
               </select>
@@ -137,6 +213,11 @@ export function ProductsPage({ route, onNavigate }: ProductsPageProps) {
                   onClick={() => {
                     setSelectedType(type);
                     setSelectedCategory('All');
+                    onNavigate({
+                      page: 'products',
+                      productType: type === 'All' ? undefined : type,
+                      query: searchTerm.trim() || undefined,
+                    });
                   }}
                   className={`px-3.5 py-1.5 rounded font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
@@ -164,7 +245,7 @@ export function ProductsPage({ route, onNavigate }: ProductsPageProps) {
                 No matching models found
               </p>
               <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
-                Try clearing your search term or selecting a different category from the 30 equipment lines.
+                Try clearing your search term or selecting a different category from the {CATEGORIES.length} equipment lines.
               </p>
               <button
                 type="button"

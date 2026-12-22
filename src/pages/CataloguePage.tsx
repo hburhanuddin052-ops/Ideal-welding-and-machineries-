@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type MouseEvent } from 'react';
 import { BookOpen, CheckCircle2, Download, ExternalLink, MessageCircle } from 'lucide-react';
 import { CATEGORIES, PRODUCTS } from '../data/catalogue';
 import { SITE_CONFIG, buildWhatsAppUrl } from '../data/siteConfig';
-import type { NavigateFn } from '../types';
+import type { NavigateFn, RouteState } from '../types';
 
 interface CataloguePageProps {
   onNavigate: NavigateFn;
@@ -51,8 +51,37 @@ export function CataloguePage({ onNavigate }: CataloguePageProps) {
     setSubmitted(true);
   };
 
+  const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, next: RouteState) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(next);
+  };
+
   return (
     <main className="flex-1 bg-light-surface">
+      <nav
+        aria-label="Breadcrumb"
+        className="bg-light-surface-container-low border-b border-light-outline-variant py-3"
+      >
+        <ol className="max-w-7xl mx-auto px-4 lg:px-6 flex items-center gap-2 text-body-md text-light-on-surface-variant">
+          <li>
+            <a
+              href="/"
+              onClick={(e) => handleNavClick(e, { page: 'home' })}
+              className="hover:text-light-primary transition-colors"
+            >
+              Home
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="text-light-on-surface font-medium">
+            Catalogue
+          </li>
+        </ol>
+      </nav>
+
       <section className="bg-light-inverse-surface text-light-inverse-on-surface border-b border-dark-outline-variant py-12">
         <div className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-col gap-3">
           <span className="font-label text-label-sm text-light-inverse-primary tracking-wider">
@@ -62,7 +91,7 @@ export function CataloguePage({ onNavigate }: CataloguePageProps) {
             Ideal Product Catalogues
           </h1>
           <p className="font-body text-body-lg text-light-inverse-on-surface/80 max-w-2xl">
-            View or download both official PDF catalogues covering all {CATEGORIES.length} machinery categories and {PRODUCTS.length}+ featured Ideal Power Tools models.
+            View or download both official PDF catalogues covering all {CATEGORIES.length} machinery categories and {PRODUCTS.length} Ideal Power Tools models.
           </p>
         </div>
       </section>
@@ -137,13 +166,13 @@ export function CataloguePage({ onNavigate }: CataloguePageProps) {
         </div>
 
         <div className="max-w-7xl mx-auto px-4 lg:px-6 pt-6">
-          <button
-            type="button"
-            onClick={() => onNavigate({ page: 'products' })}
-            className="font-label text-label-lg text-light-primary hover:underline cursor-pointer"
+          <a
+            href="/products"
+            onClick={(e) => handleNavClick(e, { page: 'products' })}
+            className="font-label text-label-lg text-light-primary hover:underline"
           >
             Browse all searchable models online →
-          </button>
+          </a>
         </div>
       </section>
 

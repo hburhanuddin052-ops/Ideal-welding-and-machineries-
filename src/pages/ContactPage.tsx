@@ -1,12 +1,14 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, type FormEvent, type MouseEvent } from 'react';
 import { CheckCircle2, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { SITE_CONFIG, buildWhatsAppUrl } from '../data/siteConfig';
+import type { NavigateFn, RouteState } from '../types';
 
 interface ContactPageProps {
   initialSubject?: string;
+  onNavigate?: NavigateFn;
 }
 
-export function ContactPage({ initialSubject }: ContactPageProps) {
+export function ContactPage({ initialSubject, onNavigate }: ContactPageProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -38,18 +40,48 @@ export function ContactPage({ initialSubject }: ContactPageProps) {
 
   const whatsappSummary = `Hello ${SITE_CONFIG.companyName}, my name is ${name || 'a customer'}. Enquiry: ${subject || 'General Machine Enquiry'}. ${message}`;
 
+  const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, next: RouteState) => {
+    if (!onNavigate) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(next);
+  };
+
   return (
     <main className="flex-1 bg-light-surface">
+      <nav
+        aria-label="Breadcrumb"
+        className="bg-light-surface-container-low border-b border-light-outline-variant py-3"
+      >
+        <ol className="max-w-7xl mx-auto px-4 lg:px-6 flex items-center gap-2 text-body-md text-light-on-surface-variant">
+          <li>
+            <a
+              href="/"
+              onClick={(e) => handleNavClick(e, { page: 'home' })}
+              className="hover:text-light-primary transition-colors"
+            >
+              Home
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="text-light-on-surface font-medium">
+            Contact Us
+          </li>
+        </ol>
+      </nav>
+
       <section className="bg-light-inverse-surface text-light-inverse-on-surface border-b border-dark-outline-variant py-12">
         <div className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-col gap-3">
           <span className="font-label text-label-sm text-light-inverse-primary tracking-wider">
-            Direct Sales &amp; Enquiries
+            Direct Sales &amp; Enquiries · Mumbai, India
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-display-lg-mobile text-light-inverse-on-surface">
             Contact Us &amp; Request a Quote
           </h1>
           <p className="font-body text-body-lg text-light-inverse-on-surface/80 max-w-2xl">
-            Share your required model number, part reference, or project application for pricing and availability from Ideal Welding and Machineries.
+            Share your required model number, part reference, or project application for pricing and availability from Ideal Welding and Machineries in Mumbai.
           </p>
         </div>
       </section>

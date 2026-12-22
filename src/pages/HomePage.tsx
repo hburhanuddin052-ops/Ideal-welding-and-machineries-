@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type MouseEvent } from 'react';
 import {
   ArrowRight,
   BadgeCheck,
@@ -13,9 +13,11 @@ import {
   Wrench,
 } from 'lucide-react';
 import { BLOG_ARTICLES } from '../data/blogs';
-import { CATEGORIES, PRODUCTS } from '../data/catalogue';
+import { CATEGORIES, CATEGORY_COUNTS, PRODUCTS, type ProductType } from '../data/catalogue';
+import { HOME_FAQS } from '../data/faqs';
 import { SITE_CONFIG, buildWhatsAppUrl } from '../data/siteConfig';
-import type { NavigateFn } from '../types';
+import type { NavigateFn, RouteState } from '../types';
+import { getCategorySlug, routeToPath } from '../utils/routes';
 import { CategoryCard } from '../components/CategoryCard';
 import { ProductCard } from '../components/ProductCard';
 import { ResilientImage } from '../components/ResilientImage';
@@ -28,7 +30,7 @@ const WHY_CHOOSE_US = [
   {
     icon: Boxes,
     title: 'Wide Range of Industrial Equipment',
-    desc: 'Access 30+ machinery categories spanning drills, grinders, saws, welders, compressors, and lifting hoists.',
+    desc: `Access ${CATEGORIES.length} separated machinery categories spanning drills, grinders, saws, welders, compressors, and lifting hoists.`,
   },
   {
     icon: Store,
@@ -68,7 +70,7 @@ const APPLICATIONS = [
     title: 'Fabrication & Metalworking',
     desc: 'IGBT & ARC welders, cut-off saws, angle grinders, and magnetic drills.',
     img: SITE_CONFIG.images.appFabrication,
-    category: 'Welding Machines',
+    category: 'ARC Welding Machines',
   },
   {
     title: 'Woodworking',
@@ -84,14 +86,35 @@ const APPLICATIONS = [
   },
 ];
 
+const CATEGORY_TABS: ('All' | ProductType)[] = [
+  'All',
+  'Power Tools',
+  'Welding Equipment',
+  'Air & Lifting',
+  'Accessories',
+];
+
 export function HomePage({ onNavigate }: HomePageProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategoryType, setActiveCategoryType] = useState<'All' | ProductType>('All');
   const featuredProducts = PRODUCTS.filter((p) => p.featured);
+  const visibleCategories =
+    activeCategoryType === 'All'
+      ? CATEGORIES
+      : CATEGORIES.filter((cat) => cat.type === activeCategoryType);
   const featuredBlogs = BLOG_ARTICLES.slice(0, 3);
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     onNavigate({ page: 'products', query: searchQuery.trim() });
+  };
+
+  const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, next: RouteState) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(next);
   };
 
   return (
@@ -100,7 +123,12 @@ export function HomePage({ onNavigate }: HomePageProps) {
       <section className="relative bg-light-inverse-surface text-light-inverse-on-surface overflow-hidden">
         <ResilientImage
           src={SITE_CONFIG.images.heroWorkshop}
-          alt="Industrial workshop with Ideal Power Tools welding machines and power tools"
+          alt="Industrial metalworking workshop equipped with welding machines and power tools"
+          width={1600}
+          height={900}
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
           className="absolute inset-0 w-full h-full object-cover opacity-55"
         />
         <div
@@ -121,21 +149,21 @@ export function HomePage({ onNavigate }: HomePageProps) {
               {SITE_CONFIG.heroSubtitle}
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-2">
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: 'products' })}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors whitespace-nowrap cursor-pointer"
+              <a
+                href="/products"
+                onClick={(e) => handleNavClick(e, { page: 'products' })}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors whitespace-nowrap"
               >
                 <span>Explore Our Products</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: 'contact' })}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-light-secondary text-light-on-secondary font-label text-label-lg hover:bg-light-secondary-container transition-colors whitespace-nowrap cursor-pointer"
+              </a>
+              <a
+                href="/contact"
+                onClick={(e) => handleNavClick(e, { page: 'contact' })}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-light-secondary text-light-on-secondary font-label text-label-lg hover:bg-light-secondary-container transition-colors whitespace-nowrap"
               >
                 <span>Get a Quote</span>
-              </button>
+              </a>
             </div>
           </div>
         </div>
@@ -172,33 +200,64 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </div>
       </section>
 
-      {/* B. Featured Product Categories (All 30 Categories) */}
+      {/* B. Complete Product Categories (All Separated Machine Sections) */}
       <section className="py-16 bg-light-surface">
-        <div className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-col gap-10">
+        <div className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-col gap-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-light-outline-variant pb-5">
             <div className="flex flex-col gap-2">
               <span className="font-label text-label-sm text-light-secondary tracking-wider">
-                Complete Equipment Range
+                Complete Equipment Range · {CATEGORIES.length} Categories · {PRODUCTS.length} Models
               </span>
               <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
                 Product Categories
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'products' })}
-              className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline cursor-pointer self-start md:self-auto"
+            <a
+              href="/products"
+              onClick={(e) => handleNavClick(e, { page: 'products' })}
+              className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline self-start md:self-auto"
             >
-              <span>Browse All Models</span>
+              <span>Browse All {PRODUCTS.length} Models</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            </a>
+          </div>
+
+          <div
+            className="flex items-center gap-2 overflow-x-auto pb-1"
+            role="tablist"
+            aria-label="Filter categories by equipment group"
+          >
+            {CATEGORY_TABS.map((tab) => {
+              const active = activeCategoryType === tab;
+              const tabCount =
+                tab === 'All'
+                  ? CATEGORIES.length
+                  : CATEGORIES.filter((cat) => cat.type === tab).length;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveCategoryType(tab)}
+                  className={`px-4 py-2 rounded font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container'
+                  }`}
+                >
+                  {tab} ({tabCount})
+                </button>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {CATEGORIES.map((category) => (
+            {visibleCategories.map((category) => (
               <CategoryCard
                 key={category.name}
                 category={category}
+                count={CATEGORY_COUNTS[category.name]}
                 onNavigate={onNavigate}
               />
             ))}
@@ -218,13 +277,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 Featured Machinery &amp; Power Tools
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'products' })}
-              className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-primary hover:bg-light-surface-container transition-colors self-start cursor-pointer whitespace-nowrap"
+            <a
+              href="/products"
+              onClick={(e) => handleNavClick(e, { page: 'products' })}
+              className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-primary hover:bg-light-surface-container transition-colors self-start whitespace-nowrap"
             >
               View Full Catalogue
-            </button>
+            </a>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
@@ -289,29 +348,41 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {APPLICATIONS.map((app) => (
-              <button
-                key={app.title}
-                type="button"
-                onClick={() => onNavigate({ page: 'products', category: app.category })}
-                className="group text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col hover:border-light-primary transition-colors cursor-pointer"
-              >
-                <div className="overflow-hidden h-44 w-full">
-                  <ResilientImage
-                    src={app.img}
-                    alt={app.title}
-                    className="w-full h-44 object-cover transition-transform duration-200 group-hover:scale-105"
-                    fallbackLabel={app.title}
-                  />
-                </div>
-                <div className="p-4 flex flex-col gap-1">
-                  <h3 className="font-headline text-title-md text-light-on-surface group-hover:text-light-primary transition-colors">
-                    {app.title}
-                  </h3>
-                  <p className="font-body text-body-md text-light-on-surface-variant">{app.desc}</p>
-                </div>
-              </button>
-            ))}
+            {APPLICATIONS.map((app) => {
+              const catSlug = getCategorySlug(app.category);
+              return (
+                <a
+                  key={app.title}
+                  href={`/products/${catSlug}`}
+                  onClick={(e) =>
+                    handleNavClick(e, {
+                      page: 'products',
+                      category: app.category,
+                      categorySlug: catSlug,
+                    })
+                  }
+                  className="group text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col hover:border-light-primary transition-colors"
+                >
+                  <div className="overflow-hidden h-44 w-full">
+                    <ResilientImage
+                      src={app.img}
+                      alt={`${app.title} equipment and industrial machinery in use`}
+                      width={480}
+                      height={270}
+                      loading="lazy"
+                      className="w-full h-44 object-cover transition-transform duration-200 group-hover:scale-105"
+                      fallbackLabel={app.title}
+                    />
+                  </div>
+                  <div className="p-4 flex flex-col gap-1">
+                    <h3 className="font-headline text-title-md text-light-on-surface group-hover:text-light-primary transition-colors">
+                      {app.title}
+                    </h3>
+                    <p className="font-body text-body-md text-light-on-surface-variant">{app.desc}</p>
+                  </div>
+                </a>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -344,36 +415,39 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div className="lg:col-span-4 flex justify-center">
               <ResilientImage
                 src={SITE_CONFIG.images.logo}
-                alt="Ideal Power Tools Official Logo"
+                alt="Ideal Welding and Machineries logo"
+                width={320}
+                height={180}
+                loading="lazy"
                 className="w-full max-w-xs h-auto object-contain rounded border border-light-outline-variant shadow-sm bg-white p-2"
-                fallbackLabel="IDEAL POWER TOOLS"
+                fallbackLabel="IDEAL WELDING"
               />
             </div>
             <div className="lg:col-span-8 flex flex-col gap-4">
               <span className="font-label text-label-sm text-light-secondary tracking-wider">
-                Shop Overview
+                Shop Overview · Mumbai, India
               </span>
               <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
                 Ideal Welding and Machineries
               </h2>
               <p className="font-body text-body-lg text-light-on-surface-variant">
-                Ideal Welding and Machineries brings together welding machines, power tools, air compressors, and workshop equipment in one convenient catalogue for contractors, fabricators, and industrial buyers.
+                Ideal Welding and Machineries brings together welding machines, power tools, air compressors, and workshop equipment in Mumbai for contractors, fabricators, and industrial buyers across India.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'about' })}
-                  className="px-5 py-2.5 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors cursor-pointer whitespace-nowrap"
+                <a
+                  href="/about"
+                  onClick={(e) => handleNavClick(e, { page: 'about' })}
+                  className="px-5 py-2.5 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
                 >
                   About Us
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'products' })}
-                  className="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors cursor-pointer whitespace-nowrap"
+                </a>
+                <a
+                  href="/products"
+                  onClick={(e) => handleNavClick(e, { page: 'products' })}
+                  className="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors whitespace-nowrap"
                 >
-                  Browse Ideal Products
-                </button>
+                  Browse All Products
+                </a>
               </div>
             </div>
           </div>
@@ -392,20 +466,20 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'products' })}
-              className="px-5 py-3 rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors cursor-pointer whitespace-nowrap"
+            <a
+              href="/products"
+              onClick={(e) => handleNavClick(e, { page: 'products' })}
+              className="px-5 py-3 rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
             >
               Explore Products
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'catalogue' })}
-              className="px-5 py-3 rounded bg-light-secondary text-light-on-secondary font-label text-label-lg hover:bg-light-secondary-container transition-colors cursor-pointer whitespace-nowrap"
+            </a>
+            <a
+              href="/catalogue"
+              onClick={(e) => handleNavClick(e, { page: 'catalogue' })}
+              className="px-5 py-3 rounded bg-light-secondary text-light-on-secondary font-label text-label-lg hover:bg-light-secondary-container transition-colors whitespace-nowrap"
             >
               Request Catalogue
-            </button>
+            </a>
           </div>
         </div>
       </section>
@@ -422,51 +496,89 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 Latest Blogs
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'blogs' })}
-              className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline cursor-pointer self-start md:self-auto"
+            <a
+              href="/blog"
+              onClick={(e) => handleNavClick(e, { page: 'blogs' })}
+              className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline self-start md:self-auto"
             >
               <span>All {BLOG_ARTICLES.length} Technical Guides</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            </a>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {featuredBlogs.map((article) => (
-              <article
-                key={article.slug}
-                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col justify-between"
-              >
-                <div>
-                  <ResilientImage
-                    src={article.img}
-                    alt={article.title}
-                    className="w-full h-48 object-cover"
-                    fallbackLabel={article.category}
-                  />
-                  <div className="p-5 flex flex-col gap-2">
-                    <span className="font-label text-label-sm text-light-secondary">
-                      {article.category}
-                    </span>
-                    <h3 className="font-headline text-title-lg text-light-on-surface">
-                      {article.title}
-                    </h3>
-                    <p className="font-body text-body-md text-light-on-surface-variant">
-                      {article.excerpt}
-                    </p>
+            {featuredBlogs.map((article) => {
+              const blogHref = routeToPath({ page: 'blogs', article: article.slug });
+              return (
+                <article
+                  key={article.slug}
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col justify-between"
+                >
+                  <div>
+                    <ResilientImage
+                      src={article.img}
+                      alt={article.imgAlt}
+                      width={480}
+                      height={270}
+                      loading="lazy"
+                      className="w-full h-48 object-cover"
+                      fallbackLabel={article.category}
+                    />
+                    <div className="p-5 flex flex-col gap-2">
+                      <span className="font-label text-label-sm text-light-secondary">
+                        {article.category}
+                      </span>
+                      <h3 className="font-headline text-title-lg text-light-on-surface">
+                        {article.title}
+                      </h3>
+                      <p className="font-body text-body-md text-light-on-surface-variant">
+                        {article.excerpt}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <div className="px-5 pb-5">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate({ page: 'blogs', article: article.slug })}
-                    className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline cursor-pointer"
-                  >
-                    <span>Read More</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </div>
+                  <div className="px-5 pb-5">
+                    <a
+                      href={blogHref}
+                      onClick={(e) =>
+                        handleNavClick(e, { page: 'blogs', article: article.slug })
+                      }
+                      className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline"
+                    >
+                      <span>Read More</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* H2. Frequently Asked Questions (matches FAQPage JSON-LD schema) */}
+      <section className="py-16 bg-light-surface-container-low border-t border-light-outline-variant">
+        <div className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-col gap-8">
+          <div className="max-w-2xl flex flex-col gap-2">
+            <span className="font-label text-label-sm text-light-secondary tracking-wider">
+              Common Questions
+            </span>
+            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {HOME_FAQS.map((faq) => (
+              <article
+                key={faq.question}
+                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-2"
+              >
+                <h3 className="font-headline text-title-md text-light-on-surface">
+                  {faq.question}
+                </h3>
+                <p className="font-body text-body-md text-light-on-surface-variant leading-relaxed">
+                  {faq.answer}
+                </p>
               </article>
             ))}
           </div>
@@ -474,7 +586,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
       </section>
 
       {/* I. Final CTA */}
-      <section className="py-16 bg-light-surface-container-low border-t border-light-outline-variant">
+      <section className="py-16 bg-light-surface border-t border-light-outline-variant">
         <div className="max-w-4xl mx-auto px-4 lg:px-6 text-center flex flex-col items-center gap-5">
           <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
             Looking for the Right Machine for Your Work?
@@ -483,13 +595,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
             Our team is here to help you explore the right equipment for your requirements.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'contact' })}
-              className="px-6 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors cursor-pointer whitespace-nowrap"
+            <a
+              href="/contact"
+              onClick={(e) => handleNavClick(e, { page: 'contact' })}
+              className="px-6 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors whitespace-nowrap"
             >
               Contact Us
-            </button>
+            </a>
             <a
               href={buildWhatsAppUrl(
                 'Hello Ideal Welding and Machineries, I need help choosing the right machine.'

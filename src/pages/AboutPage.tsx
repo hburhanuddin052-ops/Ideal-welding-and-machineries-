@@ -1,7 +1,8 @@
+import type { MouseEvent } from 'react';
 import { ArrowRight, BadgeCheck, Cog, Factory, Headset, Store, Wrench } from 'lucide-react';
 import { CATEGORIES, PRODUCTS } from '../data/catalogue';
 import { SITE_CONFIG } from '../data/siteConfig';
-import type { NavigateFn } from '../types';
+import type { NavigateFn, RouteState } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 
 interface AboutPageProps {
@@ -27,18 +28,47 @@ const HIGHLIGHTS = [
 ];
 
 export function AboutPage({ onNavigate }: AboutPageProps) {
+  const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, next: RouteState) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(next);
+  };
+
   return (
     <main className="flex-1 bg-light-surface">
+      <nav
+        aria-label="Breadcrumb"
+        className="bg-light-surface-container-low border-b border-light-outline-variant py-3"
+      >
+        <ol className="max-w-7xl mx-auto px-4 lg:px-6 flex items-center gap-2 text-body-md text-light-on-surface-variant">
+          <li>
+            <a
+              href="/"
+              onClick={(e) => handleNavClick(e, { page: 'home' })}
+              className="hover:text-light-primary transition-colors"
+            >
+              Home
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="text-light-on-surface font-medium">
+            About Us
+          </li>
+        </ol>
+      </nav>
+
       <section className="bg-light-inverse-surface text-light-inverse-on-surface border-b border-dark-outline-variant py-12">
         <div className="max-w-7xl mx-auto px-4 lg:px-6 flex flex-col gap-3">
           <span className="font-label text-label-sm text-light-inverse-primary tracking-wider">
-            About Us
+            About Us · Mumbai, India
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-display-lg-mobile text-light-inverse-on-surface">
             {SITE_CONFIG.companyName}
           </h1>
           <p className="font-body text-body-lg text-light-inverse-on-surface/80 max-w-2xl">
-            Supplying reliable Ideal Power Tools, welding machines, air compressors, and workshop equipment across industrial and contracting sectors.
+            Offering welding machines, power tools, air compressors, and workshop machinery in Mumbai for contractors, fabricators, and industrial teams across India.
           </p>
         </div>
       </section>
@@ -48,9 +78,12 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
           <div className="lg:col-span-5 flex justify-center bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-8">
             <ResilientImage
               src={SITE_CONFIG.images.logo}
-              alt="Ideal Power Tools Official Logo"
+              alt="Ideal Welding and Machineries logo"
+              width={320}
+              height={180}
+              loading="eager"
               className="w-full max-w-xs h-auto object-contain rounded"
-              fallbackLabel="IDEAL POWER TOOLS"
+              fallbackLabel="IDEAL WELDING"
             />
           </div>
           <div className="lg:col-span-7 flex flex-col gap-4">
@@ -74,7 +107,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
               </div>
               <div className="bg-light-surface-container-low border border-light-outline-variant rounded p-4">
                 <p className="font-headline text-headline-md text-light-primary tabular-nums">
-                  {PRODUCTS.length}+
+                  {PRODUCTS.length}
                 </p>
                 <p className="font-body text-body-md text-light-on-surface-variant">
                   Catalogued Models
@@ -135,21 +168,21 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'products' })}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors cursor-pointer"
+            <a
+              href="/products"
+              onClick={(e) => handleNavClick(e, { page: 'products' })}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors"
             >
               <span>Explore Our Products</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'contact' })}
-              className="px-6 py-3 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors cursor-pointer"
+            </a>
+            <a
+              href="/contact"
+              onClick={(e) => handleNavClick(e, { page: 'contact' })}
+              className="px-6 py-3 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors"
             >
               Contact Us
-            </button>
+            </a>
           </div>
         </div>
       </section>
